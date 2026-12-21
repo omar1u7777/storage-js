@@ -470,11 +470,12 @@ export default class StorageFileApi {
    * @param paths The file paths to be downloaded, including the current file names. For example `['folder/image.png', 'folder2/image2.png']`.
    * @param expiresIn The number of seconds until the signed URLs expire. For example, `60` for URLs which are valid for one minute.
    * @param options.download triggers the file as a download if set to true. Set this parameter as the name of the file if you want to trigger the download with a different filename.
+   * @param options.transform Transform the assets before serving them to the client.
    */
   async createSignedUrls(
     paths: string[],
     expiresIn: number,
-    options?: { download: string | boolean }
+    options?: { download?: string | boolean; transform?: TransformOptions }
   ): Promise<
     | {
         data: { error: string | null; path: string | null; signedUrl: string }[]
@@ -489,7 +490,7 @@ export default class StorageFileApi {
       const data = await post(
         this.fetch,
         `${this.url}/object/sign/${this.bucketId}`,
-        { expiresIn, paths },
+        { expiresIn, paths, ...(options?.transform ? { transform: options.transform } : {}) },
         { headers: this.headers }
       )
 
