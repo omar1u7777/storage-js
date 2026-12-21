@@ -123,6 +123,21 @@ describe('Object API', () => {
       expect(res.data?.signedUrl).toContain(`${URL}/render/image/sign/${bucketName}/${uploadPath}`)
     })
 
+    test('sign urls with transform options', async () => {
+      await storage.from(bucketName).upload(uploadPath, file)
+      const res = await storage.from(bucketName).createSignedUrls([uploadPath], 2000, {
+        transform: {
+          width: 100,
+          height: 100,
+        },
+      })
+
+      expect(res.error).toBeNull()
+      expect(res.data?.[0].signedUrl).toContain(
+        `${URL}/render/image/sign/${bucketName}/${uploadPath}`
+      )
+    })
+
     test('sign url with custom filename for download', async () => {
       await storage.from(bucketName).upload(uploadPath, file)
       const res = await storage.from(bucketName).createSignedUrl(uploadPath, 2000, {

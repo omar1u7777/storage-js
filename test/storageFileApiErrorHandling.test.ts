@@ -239,6 +239,44 @@ describe('File API Error Handling', () => {
     })
   })
 
+  describe('createSignedUrls', () => {
+    it('sends transform options for bulk signed URLs', async () => {
+      global.fetch = jest.fn().mockImplementation(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve([
+              {
+                error: null,
+                path: 'test.jpg',
+                signedURL: '/render/image/sign/test-bucket/test.jpg?token=<redacted>',
+              },
+            ]),
+        })
+      )
+      const storage = new StorageClient(URL, { apikey: KEY })
+
+      const { data, error } = await storage
+        .from(BUCKET_ID)
+        .createSignedUrls(['test.jpg'], 60, { transform: { width: 100, height: 100 } })
+
+      expect(error).toBeNull()
+      expect(data?.[0].signedUrl).toContain('/render/image/sign/test-bucket/test.jpg')
+      expect(global.fetch).toHaveBeenCalledWith(
+        `${URL}/object/sign/${BUCKET_ID}`,
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            expiresIn: 60,
+            paths: ['test.jpg'],
+            transform: { width: 100, height: 100 },
+          }),
+        })
+      )
+    })
+  })
+
   describe('createSignedUrl', () => {
     it('handles network errors', async () => {
       const mockError = new Error('Network failure')
